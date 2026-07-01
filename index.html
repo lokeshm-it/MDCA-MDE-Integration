@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDCA + MDE Integration | Microsoft 365 Security Portfolio</title>
+  <meta name="description" content="Enterprise implementation of Microsoft Defender for Cloud Apps integrated with Microsoft Defender for Endpoint — cloud visibility, Shadow IT detection, app governance, and OAuth monitoring." />
+  <style>
+    /* ───────────────────────────────────────────────
+       RESET & BASE
+    ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ms-blue:        #0078D4;
+      --ms-blue-dark:   #005A9E;
+      --ms-blue-light:  #EBF3FB;
+      --ms-blue-mid:    #C7E0F4;
+      --ms-teal:        #00B7C3;
+      --ms-purple:      #7719AA;
+      --ms-green:       #107C10;
+      --ms-orange:      #D83B01;
+      --ms-red:         #A4262C;
+      --ms-yellow:      #FFB900;
+      --ms-dark:        #1B1B1B;
+      --ms-grey-900:    #201F1E;
+      --ms-grey-700:    #3B3A39;
+      --ms-grey-500:    #605E5C;
+      --ms-grey-300:    #A19F9D;
+      --ms-grey-100:    #F3F2F1;
+      --ms-white:       #FFFFFF;
+      --radius-sm:      6px;
+      --radius-md:      12px;
+      --radius-lg:      20px;
+      --shadow-sm:      0 2px 8px rgba(0,0,0,.08);
+      --shadow-md:      0 4px 20px rgba(0,0,0,.12);
+      --shadow-lg:      0 8px 40px rgba(0,0,0,.16);
+      --font-main:      'Segoe UI', system-ui, -apple-system, sans-serif;
+      --transition:     all .25s ease;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-main);
+      background: #F8F9FA;
+      color: var(--ms-grey-700);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    /* ───────────────────────────────────────────────
+       STICKY NAV
+    ─────────────────────────────────────────────── */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #E1DFDD;
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--ms-blue);
+      text-decoration: none;
+    }
+
+    .nav-brand svg { flex-shrink: 0; }
+
+    .nav-links {
+      display: flex;
+      gap: 0;
+      list-style: none;
+    }
+
+    .nav-links a {
+      display: block;
+      padding: .5rem .9rem;
+      font-size: .78rem;
+      font-weight: 500;
+      color: var(--ms-grey-500);
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover { color: var(--ms-blue); background: var(--ms-blue-light); }
+
+    /* ───────────────────────────────────────────────
+       HERO
+    ─────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #0050A0 0%, #0078D4 45%, #00B7C3 100%);
+      color: white;
+      padding: 5rem 2rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 80% at 80% 20%, rgba(255,255,255,.07) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 10% 80%, rgba(0,183,195,.15) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    /* subtle grid lines */
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 100px;
+      padding: .3rem .9rem;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-eyebrow .dot {
+      width: 7px; height: 7px;
+      background: #7FFF9A;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .6; transform: scale(.75); }
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 4vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      letter-spacing: -.02em;
+    }
+
+    .hero h1 span { color: #7FD9FF; }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      opacity: .88;
+      max-width: 680px;
+      margin-bottom: 2.5rem;
+      line-height: 1.7;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 6px;
+      padding: .35rem .8rem;
+      font-size: .8rem;
+      font-weight: 500;
+    }
+
+    /* ───────────────────────────────────────────────
+       LAYOUT
+    ─────────────────────────────────────────────── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    section { padding: 5rem 0; }
+    section:nth-child(even) { background: var(--ms-white); }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ms-blue);
+      margin-bottom: .6rem;
+    }
+
+    .section-label::before {
+      content: '';
+      display: block;
+      width: 18px; height: 2px;
+      background: var(--ms-blue);
+      border-radius: 2px;
+    }
+
+    h2 {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 700;
+      color: var(--ms-grey-900);
+      letter-spacing: -.02em;
+      margin-bottom: 1rem;
+      line-height: 1.25;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--ms-grey-900);
+      margin-bottom: .5rem;
+    }
+
+    p { color: var(--ms-grey-500); line-height: 1.75; }
+
+    .lead {
+      font-size: 1.05rem;
+      color: var(--ms-grey-700);
+      max-width: 780px;
+      margin-bottom: 3rem;
+    }
+
+    /* ───────────────────────────────────────────────
+       PROJECT OVERVIEW CARDS
+    ─────────────────────────────────────────────── */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2.5rem;
+    }
+
+    .overview-card {
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .overview-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--ms-blue);
+    }
+
+    .overview-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+    .overview-card .oc-icon {
+      width: 40px; height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--ms-blue-light);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .overview-card .oc-label {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--ms-blue);
+      margin-bottom: .3rem;
+    }
+
+    .overview-card .oc-value {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--ms-grey-900);
+      line-height: 1.4;
+    }
+
+    /* ───────────────────────────────────────────────
+       CALLOUT BOXES
+    ─────────────────────────────────────────────── */
+    .callout {
+      display: flex;
+      gap: 1rem;
+      padding: 1.1rem 1.4rem;
+      border-radius: var(--radius-md);
+      border-left: 4px solid;
+      margin: 1.5rem 0;
+    }
+
+    .callout-info    { background: #EBF3FB; border-color: var(--ms-blue); }
+    .callout-success { background: #DFF6DD; border-color: var(--ms-green); }
+    .callout-warning { background: #FFF4CE; border-color: var(--ms-yellow); }
+    .callout-danger  { background: #FDE7E9; border-color: var(--ms-red); }
+
+    .callout-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: .1rem; }
+
+    .callout-body { font-size: .9rem; color: var(--ms-grey-700); line-height: 1.6; }
+    .callout-body strong { color: var(--ms-grey-900); display: block; margin-bottom: .2rem; }
+
+    /* ───────────────────────────────────────────────
+       BUSINESS REQUIREMENTS — SPLIT LIST
+    ─────────────────────────────────────────────── */
+    .req-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+
+    .req-card {
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      gap: 1rem;
+    }
+
+    .req-icon {
+      width: 44px; height: 44px; flex-shrink: 0;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .req-content h4 {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--ms-grey-900);
+      margin-bottom: .3rem;
+    }
+
+    .req-content p { font-size: .88rem; }
+
+    /* ───────────────────────────────────────────────
+       ARCHITECTURE DIAGRAM
+    ─────────────────────────────────────────────── */
+    .arch-wrap {
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem;
+      box-shadow: var(--shadow-md);
+      margin-top: 2.5rem;
+      overflow-x: auto;
+    }
+
+    .arch-svg { width: 100%; max-width: 960px; display: block; margin: 0 auto; }
+
+    /* ───────────────────────────────────────────────
+       IMPLEMENTATION TIMELINE
+    ─────────────────────────────────────────────── */
+    .timeline { margin-top: 3rem; position: relative; }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 28px;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--ms-blue), var(--ms-teal));
+      border-radius: 2px;
+    }
+
+    .tl-item {
+      display: flex;
+      gap: 2.5rem;
+      margin-bottom: 3.5rem;
+      position: relative;
+    }
+
+    .tl-item:last-child { margin-bottom: 0; }
+
+    .tl-marker {
+      width: 58px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tl-num {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--ms-blue);
+      color: white;
+      font-weight: 700;
+      font-size: .95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 4px #EBF3FB;
+      flex-shrink: 0;
+    }
+
+    .tl-label {
+      font-size: .65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--ms-blue);
+      text-align: center;
+    }
+
+    .tl-content {
+      flex: 1;
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+
+    .tl-content:hover { box-shadow: var(--shadow-md); }
+
+    .tl-header {
+      padding: 1.4rem 1.75rem;
+      border-bottom: 1px solid #F3F2F1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .tl-header-left h3 { margin-bottom: .3rem; }
+    .tl-header-left .tl-path {
+      font-size: .78rem;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      color: var(--ms-blue);
+      background: var(--ms-blue-light);
+      padding: .2rem .6rem;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .tl-status {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: .25rem .7rem;
+      border-radius: 100px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-done { background: #DFF6DD; color: #107C10; }
+    .status-done::before { content: '✓'; }
+
+    .tl-body { padding: 1.4rem 1.75rem; }
+    .tl-body p { font-size: .92rem; margin-bottom: 1rem; }
+
+    /* Screenshot card inside timeline */
+    .screenshot-card {
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-top: 1.25rem;
+      box-shadow: var(--shadow-sm);
+      cursor: zoom-in;
+      transition: var(--transition);
+    }
+
+    .screenshot-card:hover { box-shadow: var(--shadow-md); transform: scale(1.005); }
+
+    .sc-toolbar {
+      background: #F3F2F1;
+      border-bottom: 1px solid #E1DFDD;
+      padding: .5rem .85rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .sc-dots { display: flex; gap: .35rem; }
+    .sc-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .sc-dot-r { background: #FF5F57; }
+    .sc-dot-y { background: #FEBC2E; }
+    .sc-dot-g { background: #28C840; }
+
+    .sc-url {
+      background: white;
+      border: 1px solid #E1DFDD;
+      border-radius: 4px;
+      padding: .2rem .65rem;
+      font-size: .72rem;
+      font-family: monospace;
+      color: var(--ms-grey-500);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .screenshot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .sc-caption {
+      padding: .75rem 1rem;
+      background: #FAFAFA;
+      border-top: 1px solid #F3F2F1;
+      font-size: .8rem;
+      color: var(--ms-grey-500);
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .sc-caption::before {
+      content: '📸';
+      font-size: .85rem;
+    }
+
+    /* ───────────────────────────────────────────────
+       FEATURES GRID
+    ─────────────────────────────────────────────── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2.5rem;
+    }
+
+    .feature-card {
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-md);
+      padding: 1.6rem;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--ms-blue), var(--ms-teal));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .3s ease;
+    }
+
+    .feature-card:hover::after { transform: scaleX(1); }
+
+    .feature-icon {
+      font-size: 1.8rem;
+      margin-bottom: .9rem;
+      display: block;
+    }
+
+    .feature-card h4 {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--ms-grey-900);
+      margin-bottom: .5rem;
+    }
+
+    .feature-card p { font-size: .86rem; }
+
+    /* ───────────────────────────────────────────────
+       SECURITY BENEFITS — NUMBERED LIST
+    ─────────────────────────────────────────────── */
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2.5rem;
+    }
+
+    .benefit-item {
+      display: flex;
+      gap: 1.1rem;
+      align-items: flex-start;
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-md);
+      padding: 1.4rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .benefit-num {
+      width: 34px; height: 34px; flex-shrink: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--ms-blue), var(--ms-teal));
+      color: white;
+      font-weight: 700;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .benefit-text h4 {
+      font-size: .92rem;
+      font-weight: 600;
+      color: var(--ms-grey-900);
+      margin-bottom: .3rem;
+    }
+
+    .benefit-text p { font-size: .85rem; }
+
+    /* ───────────────────────────────────────────────
+       CHALLENGES & LESSONS
+    ─────────────────────────────────────────────── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; }
+
+    @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+
+    .challenge-list, .lessons-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: .8rem;
+    }
+
+    .challenge-list li, .lessons-list li {
+      display: flex;
+      gap: .8rem;
+      align-items: flex-start;
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-sm);
+      padding: .9rem 1.1rem;
+      font-size: .9rem;
+      color: var(--ms-grey-700);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .challenge-list li::before { content: '⚡'; flex-shrink: 0; }
+    .lessons-list li::before  { content: '💡'; flex-shrink: 0; }
+
+    /* ───────────────────────────────────────────────
+       SKILLS BADGES
+    ─────────────────────────────────────────────── */
+    .skills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      margin-top: 2rem;
+    }
+
+    .skill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .55rem 1.1rem;
+      border-radius: 100px;
+      font-size: .82rem;
+      font-weight: 600;
+      border: 1.5px solid;
+      transition: var(--transition);
+    }
+
+    .skill-badge:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+
+    .sk-blue    { color: var(--ms-blue);   border-color: var(--ms-blue);   background: #EBF3FB; }
+    .sk-teal    { color: #006F78;          border-color: var(--ms-teal);   background: #E0F7F8; }
+    .sk-purple  { color: var(--ms-purple); border-color: var(--ms-purple); background: #F4E6FB; }
+    .sk-green   { color: var(--ms-green);  border-color: var(--ms-green);  background: #DFF6DD; }
+    .sk-orange  { color: var(--ms-orange); border-color: var(--ms-orange); background: #FDE7D6; }
+    .sk-dark    { color: var(--ms-grey-700); border-color: var(--ms-grey-300); background: var(--ms-grey-100); }
+
+    /* ───────────────────────────────────────────────
+       TECH BADGES HERO ROW
+    ─────────────────────────────────────────────── */
+    .tech-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .65rem;
+      margin-top: 2.5rem;
+    }
+
+    .tech-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: var(--ms-white);
+      border: 1px solid #E1DFDD;
+      border-radius: var(--radius-sm);
+      padding: .4rem .85rem;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--ms-grey-700);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tech-tag .tt-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+
+    /* ───────────────────────────────────────────────
+       OUTCOME / RESULTS STRIP
+    ─────────────────────────────────────────────── */
+    .outcome-section {
+      background: linear-gradient(135deg, #003F7F 0%, #0078D4 60%, #00B7C3 100%);
+      color: white;
+      padding: 5rem 0;
+    }
+
+    .outcome-section h2 { color: white; }
+    .outcome-section .lead { color: rgba(255,255,255,.85); }
+
+    .outcome-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2.5rem;
+    }
+
+    .stat-card {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-num {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #7FD9FF;
+      line-height: 1;
+      margin-bottom: .4rem;
+    }
+
+    .stat-label { font-size: .82rem; color: rgba(255,255,255,.8); font-weight: 500; }
+
+    .outcome-list {
+      margin-top: 2rem;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: .75rem;
+    }
+
+    .outcome-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: .7rem;
+      font-size: .9rem;
+      color: rgba(255,255,255,.88);
+      padding: .6rem 0;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+
+    .outcome-list li::before { content: '✓'; color: #7FFF9A; font-weight: 700; flex-shrink: 0; }
+
+    /* ───────────────────────────────────────────────
+       FUTURE ENHANCEMENTS
+    ─────────────────────────────────────────────── */
+    .future-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.1rem;
+      margin-top: 2rem;
+    }
+
+    .future-card {
+      background: var(--ms-white);
+      border: 1px dashed #C8C6C4;
+      border-radius: var(--radius-md);
+      padding: 1.4rem;
+      transition: var(--transition);
+    }
+
+    .future-card:hover {
+      border-style: solid;
+      border-color: var(--ms-blue);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .future-card .fc-tag {
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--ms-blue);
+      background: var(--ms-blue-light);
+      padding: .15rem .5rem;
+      border-radius: 4px;
+      margin-bottom: .6rem;
+      display: inline-block;
+    }
+
+    .future-card h4 { font-size: .9rem; color: var(--ms-grey-900); margin-bottom: .4rem; }
+    .future-card p  { font-size: .82rem; }
+
+    /* ───────────────────────────────────────────────
+       FOOTER
+    ─────────────────────────────────────────────── */
+    footer {
+      background: var(--ms-grey-900);
+      color: rgba(255,255,255,.6);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+    }
+
+    footer .footer-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: white;
+      margin-bottom: .3rem;
+    }
+
+    footer .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-top: .8rem;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+
+    footer .footer-links a {
+      color: rgba(255,255,255,.5);
+      text-decoration: none;
+      font-size: .82rem;
+      transition: var(--transition);
+    }
+
+    footer .footer-links a:hover { color: var(--ms-teal); }
+
+    /* ───────────────────────────────────────────────
+       LIGHTBOX
+    ─────────────────────────────────────────────── */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0,0,0,.88);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 88vh;
+      border-radius: var(--radius-md);
+      box-shadow: 0 20px 80px rgba(0,0,0,.6);
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.5rem;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.2);
+      color: white;
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .lightbox-close:hover { background: rgba(255,255,255,.25); }
+
+    .lightbox-cap {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,.7);
+      color: rgba(255,255,255,.9);
+      padding: .5rem 1.2rem;
+      border-radius: 100px;
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+
+    /* ───────────────────────────────────────────────
+       RESPONSIVE
+    ─────────────────────────────────────────────── */
+    @media (max-width: 840px) {
+      .nav-links { display: none; }
+      .timeline::before { left: 20px; }
+      .tl-marker { width: 44px; }
+      .tl-num { width: 34px; height: 34px; font-size: .8rem; }
+      .tl-item { gap: 1.5rem; }
+    }
+
+    @media (max-width: 580px) {
+      section { padding: 3rem 0; }
+      .hero { padding: 3rem 1.25rem 2.5rem; }
+      .tl-header { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LIGHTBOX ───────────────────────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lb-img" src="" alt="" />
+  <div class="lightbox-cap" id="lb-cap"></div>
+</div>
+
+<!-- ── STICKY NAV ─────────────────────────────── -->
+<nav class="nav">
+  <a href="#" class="nav-brand">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <rect width="9" height="9" fill="#F25022"/>
+      <rect x="11" width="9" height="9" fill="#7FBA00"/>
+      <rect y="11" width="9" height="9" fill="#00A4EF"/>
+      <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+    </svg>
+    Microsoft 365 Security Portfolio
+  </a>
+  <ul class="nav-links">
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#business">Business Case</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#implementation">Implementation</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#security">Security</a></li>
+    <li><a href="#outcome">Outcome</a></li>
+    <li><a href="#future">Future</a></li>
+  </ul>
+</nav>
+
+<!-- ── HERO ───────────────────────────────────── -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      Enterprise Security Implementation · Microsoft 365 E5
+    </div>
+    <h1>
+      Microsoft Defender for <span>Cloud Apps</span><br/>
+      Integration with Microsoft Defender for Endpoint
+    </h1>
+    <p class="hero-sub">
+      A complete enterprise implementation delivering cloud visibility, Shadow IT detection,
+      SaaS application governance, and OAuth application monitoring across a Microsoft 365 E5 environment.
+    </p>
+    <div class="hero-meta">
+      <span class="hero-badge">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="white"><path d="M8 0a8 8 0 100 16A8 8 0 008 0zm0 14A6 6 0 118 2a6 6 0 010 12zm.5-9H7v4.5l3.2 1.9.8-1.3-2.5-1.5V5z"/></svg>
+        Duration: 1 Day Lab
+      </span>
+      <span class="hero-badge">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="white"><path d="M8 0C3.6 0 0 3.6 0 8s3.6 8 8 8 8-3.6 8-8-3.6-8-8-8zm0 2c1.3 0 2.5.4 3.5 1H4.5C5.5 2.4 6.7 2 8 2zm0 12c-3.3 0-6-2.7-6-6 0-.5.1-1 .2-1.5h11.6c.1.5.2 1 .2 1.5 0 3.3-2.7 6-6 6z"/></svg>
+        Microsoft 365 E5 Developer Tenant
+      </span>
+      <span class="hero-badge">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="white"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 12.5a5.5 5.5 0 110-11 5.5 5.5 0 010 11zM7.25 5v4.25l3.5 2.1.75-1.25-3-1.8V5h-1.25z"/></svg>
+        Status: ✓ Complete
+      </span>
+      <span class="hero-badge">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="white"><path d="M2 2h12v11H2V2zm1 1v9h10V3H3zm2 2h6v1H5V5zm0 2h6v1H5V7zm0 2h4v1H5V9z"/></svg>
+        4 Implementation Steps
+      </span>
+    </div>
+  </div>
+</header>
+
+<!-- ── SECTION 1 — PROJECT OVERVIEW ─────────── -->
+<section id="overview">
+  <div class="container">
+    <span class="section-label">Section 01</span>
+    <h2>Project Overview</h2>
+    <p class="lead">
+      This project demonstrates the end-to-end integration of <strong>Microsoft Defender for Cloud Apps (MDCA)</strong>
+      with <strong>Microsoft Defender for Endpoint (MDE)</strong> — enabling comprehensive cloud application
+      discovery, governance, and real-time threat protection across the organisation's SaaS footprint.
+    </p>
+
+    <div class="overview-grid">
+      <div class="overview-card">
+        <div class="oc-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="#0078D4"><path d="M10 2L3 6v8l7 4 7-4V6l-7-4zm0 1.5l5.5 3.1L10 9.7 4.5 6.6 10 3.5zM4 7.5l5.25 3v5.5L4 13V7.5zm6.75 8.5v-5.5L16 7.5V13l-5.25 3z"/></svg>
+        </div>
+        <div class="oc-label">Project</div>
+        <div class="oc-value">MDCA + MDE Integration</div>
+      </div>
+
+      <div class="overview-card">
+        <div class="oc-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="#0078D4"><path d="M10 1a9 9 0 100 18A9 9 0 0010 1zm0 16a7 7 0 110-14 7 7 0 010 14zm.5-11H9v4.5l3.5 2.1.75-1.25-3-1.8V6h.25z"/></svg>
+        </div>
+        <div class="oc-label">Duration</div>
+        <div class="oc-value">1-Day Lab (M365 E5)</div>
+      </div>
+
+      <div class="overview-card">
+        <div class="oc-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="#0078D4"><path d="M4 4h12v3H4V4zm0 5h12v3H4V9zm0 5h8v2H4v-2z"/></svg>
+        </div>
+        <div class="oc-label">Environment</div>
+        <div class="oc-value">Microsoft 365 E5 Developer Tenant</div>
+      </div>
+
+      <div class="overview-card">
+        <div class="oc-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="#0078D4"><path d="M10 2a8 8 0 100 16A8 8 0 0010 2zm0 3a2 2 0 110 4 2 2 0 010-4zm0 9c-2.7 0-5-1.3-5-3s2.3-3 5-3 5 1.3 5 3-2.3 3-5 3z"/></svg>
+        </div>
+        <div class="oc-label">Audience</div>
+        <div class="oc-value">Security Engineers · SOC Analysts · M365 Admins</div>
+      </div>
+
+      <div class="overview-card">
+        <div class="oc-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="#0078D4"><path d="M10 1l2.5 5 5.5.8-4 3.9.95 5.5L10 13.75 5.05 16.2 6 10.7 2 6.8l5.5-.8L10 1z"/></svg>
+        </div>
+        <div class="oc-label">Licence Required</div>
+        <div class="oc-value">Microsoft 365 E5 / Defender for Cloud Apps P1/P2</div>
+      </div>
+
+      <div class="overview-card">
+        <div class="oc-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="#0078D4"><path d="M5 3h10a2 2 0 012 2v1H3V5a2 2 0 012-2zm-2 5h14v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm3 3v2h8v-2H6z"/></svg>
+        </div>
+        <div class="oc-label">Portal</div>
+        <div class="oc-value">security.microsoft.com · portal.cloudappsecurity.com</div>
+      </div>
+    </div>
+
+    <div class="callout callout-success" style="margin-top:2rem">
+      <span class="callout-icon">🎯</span>
+      <div class="callout-body">
+        <strong>Objective</strong>
+        Enable Microsoft Defender for Cloud Apps integration via Microsoft Defender for Endpoint to achieve full cloud application visibility, detect Shadow IT, monitor OAuth application permissions, and enforce governance policies — without deploying additional network appliances.
+      </div>
+    </div>
+
+    <div class="tech-row">
+      <span class="tech-tag"><span class="tt-dot" style="background:#0078D4"></span>Microsoft Defender for Cloud Apps</span>
+      <span class="tech-tag"><span class="tt-dot" style="background:#00B7C3"></span>Microsoft Defender for Endpoint</span>
+      <span class="tech-tag"><span class="tt-dot" style="background:#7719AA"></span>Microsoft Entra ID</span>
+      <span class="tech-tag"><span class="tt-dot" style="background:#107C10"></span>Microsoft Defender XDR</span>
+      <span class="tech-tag"><span class="tt-dot" style="background:#D83B01"></span>Microsoft 365</span>
+      <span class="tech-tag"><span class="tt-dot" style="background:#FFB900"></span>OAuth App Governance</span>
+      <span class="tech-tag"><span class="tt-dot" style="background:#005A9E"></span>Cloud Discovery</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 2 — BUSINESS REQUIREMENT ─────── -->
+<section id="business">
+  <div class="container">
+    <span class="section-label">Section 02</span>
+    <h2>Business Requirement</h2>
+    <p class="lead">
+      Organisations operating in a cloud-first model face an exponentially growing SaaS footprint.
+      Without visibility into which cloud applications employees access, security teams are flying blind —
+      unable to detect data exfiltration, unsanctioned app usage, or OAuth abuse.
+    </p>
+
+    <div class="req-grid">
+      <div class="req-card">
+        <div class="req-icon" style="background:#EBF3FB">☁️</div>
+        <div class="req-content">
+          <h4>Cloud Application Visibility</h4>
+          <p>Organisations need real-time visibility into every cloud application accessed across managed devices — not just approved apps, but <em>all</em> apps including unsanctioned tools.</p>
+        </div>
+      </div>
+
+      <div class="req-card">
+        <div class="req-icon" style="background:#F4E6FB">🔍</div>
+        <div class="req-content">
+          <h4>Shadow IT Detection</h4>
+          <p>Employees routinely use personal cloud storage, collaboration tools, and AI apps without IT approval — creating unmanaged data channels outside corporate governance.</p>
+        </div>
+      </div>
+
+      <div class="req-card">
+        <div class="req-icon" style="background:#DFF6DD">🛡️</div>
+        <div class="req-content">
+          <h4>SaaS Application Governance</h4>
+          <p>Security teams must assess, sanction, or block cloud applications based on risk score, compliance certifications, data residency, and security posture.</p>
+        </div>
+      </div>
+
+      <div class="req-card">
+        <div class="req-icon" style="background:#FFF4CE">🔐</div>
+        <div class="req-content">
+          <h4>OAuth Application Security</h4>
+          <p>Third-party OAuth applications granted permission by users to access Microsoft 365 data represent a significant attack surface — consent grant attacks are a growing threat vector.</p>
+        </div>
+      </div>
+
+      <div class="req-card">
+        <div class="req-icon" style="background:#FDE7E9">📊</div>
+        <div class="req-content">
+          <h4>Data Protection & Risk Management</h4>
+          <p>Without MDCA, sensitive corporate data uploaded to personal cloud services goes undetected. DLP policies cannot enforce what the organisation cannot see.</p>
+        </div>
+      </div>
+
+      <div class="req-card">
+        <div class="req-icon" style="background:#E0F7F8">⚖️</div>
+        <div class="req-content">
+          <h4>Compliance & Audit Readiness</h4>
+          <p>Regulatory frameworks (ISO 27001, SOC 2, GDPR) require organisations to demonstrate control over third-party SaaS access and data flows — MDCA provides the audit trail.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-warning" style="margin-top:2rem">
+      <span class="callout-icon">⚠️</span>
+      <div class="callout-body">
+        <strong>The Shadow IT Problem</strong>
+        Research consistently shows that the actual number of cloud apps in use at an enterprise is 10–20× higher than what IT has approved. Without Cloud Discovery via MDCA + MDE, the security team has no visibility into these applications.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 3 — ARCHITECTURE ──────────────── -->
+<section id="architecture">
+  <div class="container">
+    <span class="section-label">Section 03</span>
+    <h2>Solution Architecture</h2>
+    <p class="lead">
+      The integration uses <strong>Microsoft Defender for Endpoint</strong> as the signal source —
+      all network traffic metadata from managed endpoints flows into <strong>Microsoft Defender for Cloud Apps</strong>
+      without requiring a proxy, log collector, or network tap. This agent-based approach provides
+      real-time Cloud Discovery for all MDE-enrolled devices.
+    </p>
+
+    <div class="arch-wrap">
+      <svg class="arch-svg" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+        <defs>
+          <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#0078D4"/>
+          </marker>
+          <marker id="arrowGrey" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#A19F9D"/>
+          </marker>
+          <marker id="arrowTeal" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#00B7C3"/>
+          </marker>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#F8F9FA;stop-opacity:1"/>
+            <stop offset="100%" style="stop-color:#EBF3FB;stop-opacity:1"/>
+          </linearGradient>
+          <filter id="shadow">
+            <feDropShadow dx="0" dy="2" stdDeviation="4" flood-opacity=".12"/>
+          </filter>
+        </defs>
+
+        <!-- background -->
+        <rect width="960" height="560" rx="12" fill="url(#bgGrad)"/>
+
+        <!-- ── LAYER LABELS ── -->
+        <!-- Endpoints layer -->
+        <rect x="20" y="30" width="920" height="120" rx="8" fill="#E8F0FE" stroke="#BDD0EF" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="36" y="54" font-size="11" font-weight="700" fill="#3C3C3C" letter-spacing=".08em" text-transform="uppercase">ENDPOINTS LAYER</text>
+
+        <!-- Signal flow layer -->
+        <rect x="20" y="165" width="920" height="110" rx="8" fill="#E0F7F8" stroke="#7ACFD4" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="36" y="189" font-size="11" font-weight="700" fill="#3C3C3C" letter-spacing=".08em">SIGNAL &amp; DISCOVERY LAYER</text>
+
+        <!-- Governance layer -->
+        <rect x="20" y="290" width="920" height="120" rx="8" fill="#F4E6FB" stroke="#C4A0DC" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="36" y="314" font-size="11" font-weight="700" fill="#3C3C3C" letter-spacing=".08em">GOVERNANCE &amp; POLICY LAYER</text>
+
+        <!-- SIEM layer -->
+        <rect x="20" y="425" width="920" height="110" rx="8" fill="#FFF4CE" stroke="#DDBF6A" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="36" y="449" font-size="11" font-weight="700" fill="#3C3C3C" letter-spacing=".08em">THREAT INTELLIGENCE &amp; XDR LAYER</text>
+
+        <!-- ── ENDPOINT BOXES ── -->
+        <!-- Windows Device -->
+        <rect x="55" y="62" width="130" height="72" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="120" y="88" font-size="10" font-weight="600" fill="#0078D4" text-anchor="middle">💻</text>
+        <text x="120" y="103" font-size="10" font-weight="600" fill="#201F1E" text-anchor="middle">Windows Device</text>
+        <text x="120" y="118" font-size="9" fill="#605E5C" text-anchor="middle">MDE Agent Enrolled</text>
+
+        <!-- macOS Device -->
+        <rect x="215" y="62" width="130" height="72" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="280" y="88" font-size="10" font-weight="600" fill="#0078D4" text-anchor="middle">🍎</text>
+        <text x="280" y="103" font-size="10" font-weight="600" fill="#201F1E" text-anchor="middle">macOS Device</text>
+        <text x="280" y="118" font-size="9" fill="#605E5C" text-anchor="middle">MDE Agent Enrolled</text>
+
+        <!-- Linux Device -->
+        <rect x="375" y="62" width="130" height="72" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="440" y="88" font-size="10" font-weight="600" fill="#0078D4" text-anchor="middle">🐧</text>
+        <text x="440" y="103" font-size="10" font-weight="600" fill="#201F1E" text-anchor="middle">Linux Device</text>
+        <text x="440" y="118" font-size="9" fill="#605E5C" text-anchor="middle">MDE Agent Enrolled</text>
+
+        <!-- Entra ID -->
+        <rect x="585" y="62" width="145" height="72" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="585" y="62" width="145" height="5" rx="3" fill="#7719AA"/>
+        <text x="657" y="95" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">Microsoft Entra ID</text>
+        <text x="657" y="110" font-size="8.5" fill="#605E5C" text-anchor="middle">Identity &amp; Conditional</text>
+        <text x="657" y="123" font-size="8.5" fill="#605E5C" text-anchor="middle">Access App Control</text>
+
+        <!-- M365 Apps -->
+        <rect x="760" y="62" width="145" height="72" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="760" y="62" width="145" height="5" rx="3" fill="#D83B01"/>
+        <text x="832" y="95" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">Microsoft 365 Apps</text>
+        <text x="832" y="110" font-size="8.5" fill="#605E5C" text-anchor="middle">Exchange · SharePoint</text>
+        <text x="832" y="123" font-size="8.5" fill="#605E5C" text-anchor="middle">Teams · OneDrive</text>
+
+        <!-- ── MDE BOX (central) ── -->
+        <rect x="150" y="177" width="230" height="86" rx="10" fill="white" stroke="#0078D4" stroke-width="2" filter="url(#shadow)"/>
+        <rect x="150" y="177" width="230" height="6" rx="4" fill="#0078D4"/>
+        <text x="265" y="206" font-size="11" font-weight="700" fill="#0078D4" text-anchor="middle">Microsoft Defender</text>
+        <text x="265" y="221" font-size="11" font-weight="700" fill="#0078D4" text-anchor="middle">for Endpoint (MDE)</text>
+        <text x="265" y="240" font-size="9" fill="#605E5C" text-anchor="middle">Network Traffic Metadata · Signal Source</text>
+        <text x="265" y="254" font-size="8.5" fill="#A19F9D" text-anchor="middle">Advanced Features → MDCA Integration: ON</text>
+
+        <!-- ── MDCA BOX (central) ── -->
+        <rect x="450" y="177" width="250" height="86" rx="10" fill="white" stroke="#00B7C3" stroke-width="2" filter="url(#shadow)"/>
+        <rect x="450" y="177" width="250" height="6" rx="4" fill="#00B7C3"/>
+        <text x="575" y="206" font-size="11" font-weight="700" fill="#006F78" text-anchor="middle">Microsoft Defender for</text>
+        <text x="575" y="221" font-size="11" font-weight="700" fill="#006F78" text-anchor="middle">Cloud Apps (MDCA)</text>
+        <text x="575" y="240" font-size="9" fill="#605E5C" text-anchor="middle">Cloud Discovery · App Risk Scoring · Governance</text>
+        <text x="575" y="254" font-size="8.5" fill="#A19F9D" text-anchor="middle">portal.cloudappsecurity.com</text>
+
+        <!-- ── GOVERNANCE ROW ── -->
+        <!-- App Connector -->
+        <rect x="55" y="302" width="155" height="80" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="55" y="302" width="155" height="4" rx="2" fill="#7719AA"/>
+        <text x="132" y="328" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">App Connectors</text>
+        <text x="132" y="343" font-size="8.5" fill="#605E5C" text-anchor="middle">Microsoft 365 API</text>
+        <text x="132" y="356" font-size="8.5" fill="#605E5C" text-anchor="middle">Connector Active</text>
+        <text x="132" y="372" font-size="8" fill="#A19F9D" text-anchor="middle">Exchange · SharePoint · Teams</text>
+
+        <!-- Governance Log -->
+        <rect x="240" y="302" width="155" height="80" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="240" y="302" width="155" height="4" rx="2" fill="#7719AA"/>
+        <text x="317" y="328" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">Governance Log</text>
+        <text x="317" y="343" font-size="8.5" fill="#605E5C" text-anchor="middle">Policy Actions</text>
+        <text x="317" y="356" font-size="8.5" fill="#605E5C" text-anchor="middle">Sync Events</text>
+        <text x="317" y="372" font-size="8" fill="#A19F9D" text-anchor="middle">Audit Trail · Compliance</text>
+
+        <!-- OAuth Apps -->
+        <rect x="425" y="302" width="155" height="80" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="425" y="302" width="155" height="4" rx="2" fill="#7719AA"/>
+        <text x="502" y="328" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">OAuth App Monitor</text>
+        <text x="502" y="343" font-size="8.5" fill="#605E5C" text-anchor="middle">Consent Grant Visibility</text>
+        <text x="502" y="356" font-size="8.5" fill="#605E5C" text-anchor="middle">Permission Analysis</text>
+        <text x="502" y="372" font-size="8" fill="#A19F9D" text-anchor="middle">Risky App Detection</text>
+
+        <!-- App Governance -->
+        <rect x="610" y="302" width="155" height="80" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="610" y="302" width="155" height="4" rx="2" fill="#7719AA"/>
+        <text x="687" y="328" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">App Governance</text>
+        <text x="687" y="343" font-size="8.5" fill="#605E5C" text-anchor="middle">Automated Policies</text>
+        <text x="687" y="356" font-size="8.5" fill="#605E5C" text-anchor="middle">App Remediation</text>
+        <text x="687" y="372" font-size="8" fill="#A19F9D" text-anchor="middle">Alerts · Auto-disable</text>
+
+        <!-- Cloud Discovery -->
+        <rect x="795" y="302" width="145" height="80" rx="8" fill="white" stroke="#D1D9E6" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="795" y="302" width="145" height="4" rx="2" fill="#7719AA"/>
+        <text x="867" y="328" font-size="9.5" font-weight="700" fill="#201F1E" text-anchor="middle">Cloud Discovery</text>
+        <text x="867" y="343" font-size="8.5" fill="#605E5C" text-anchor="middle">Shadow IT Detection</text>
+        <text x="867" y="356" font-size="8.5" fill="#605E5C" text-anchor="middle">App Risk Scores</text>
+        <text x="867" y="372" font-size="8" fill="#A19F9D" text-anchor="middle">16,000+ App Catalogue</text>
+
+        <!-- ── XDR LAYER ── -->
+        <!-- Defender XDR -->
+        <rect x="200" y="437" width="220" height="82" rx="8" fill="white" stroke="#C9A000" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="200" y="437" width="220" height="4" rx="2" fill="#FFB900"/>
+        <text x="310" y="463" font-size="10" font-weight="700" fill="#201F1E" text-anchor="middle">Microsoft Defender XDR</text>
+        <text x="310" y="479" font-size="8.5" fill="#605E5C" text-anchor="middle">Unified Security Operations Centre</text>
+        <text x="310" y="493" font-size="8.5" fill="#605E5C" text-anchor="middle">security.microsoft.com</text>
+        <text x="310" y="508" font-size="8" fill="#A19F9D" text-anchor="middle">Incidents · Alerts · Hunting</text>
+
+        <!-- Microsoft Sentinel -->
+        <rect x="460" y="437" width="200" height="82" rx="8" fill="white" stroke="#C9A000" stroke-width="1.5" filter="url(#shadow)"/>
+        <rect x="460" y="437" width="200" height="4" rx="2" fill="#FFB900"/>
+        <text x="560" y="463" font-size="10" font-weight="700" fill="#201F1E" text-anchor="middle">Microsoft Sentinel</text>
+        <text x="560" y="479" font-size="8.5" fill="#605E5C" text-anchor="middle">SIEM + SOAR Integration</text>
+        <text x="560" y="493" font-size="8.5" fill="#605E5C" text-anchor="middle">MDCA Data Connector</text>
+        <text x="560" y="508" font-size="8" fill="#A19F9D" text-anchor="middle">Long-term Log Analytics</text>
+
+        <!-- ── ARROWS ── -->
+        <!-- Endpoints → MDE -->
+        <line x1="120" y1="134" x2="215" y2="177" stroke="#0078D4" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+        <line x1="280" y1="134" x2="280" y2="177" stroke="#0078D4" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+        <line x1="440" y1="134" x2="350" y2="177" stroke="#0078D4" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+
+        <!-- MDE → MDCA (main integration arrow) -->
+        <line x1="380" y1="220" x2="450" y2="220" stroke="#0078D4" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+        <rect x="390" y="207" width="50" height="16" rx="3" fill="#0078D4"/>
+        <text x="415" y="219" font-size="8" font-weight="700" fill="white" text-anchor="middle">ENABLED</text>
+
+        <!-- Entra ID → MDCA -->
+        <line x1="657" y1="134" x2="600" y2="177" stroke="#7719AA" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowTeal)"/>
+
+        <!-- M365 → MDCA -->
+        <line x1="832" y1="134" x2="700" y2="177" stroke="#D83B01" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowTeal)"/>
+
+        <!-- MDCA → Governance row -->
+        <line x1="490" y1="263" x2="132" y2="302" stroke="#7719AA" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrowGrey)"/>
+        <line x1="530" y1="263" x2="317" y2="302" stroke="#7719AA" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrowGrey)"/>
+        <line x1="575" y1="263" x2="502" y2="302" stroke="#7719AA" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrowGrey)"/>
+        <line x1="620" y1="263" x2="687" y2="302" stroke="#7719AA" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrowGrey)"/>
+        <line x1="680" y1="263" x2="840" y2="302" stroke="#7719AA" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrowGrey)"/>
+
+        <!-- Governance → XDR -->
+        <line x1="317" y1="382" x2="310" y2="437" stroke="#FFB900" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowGrey)"/>
+        <line x1="687" y1="382" x2="560" y2="437" stroke="#FFB900" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowGrey)"/>
+
+        <!-- Legend -->
+        <rect x="700" y="450" width="230" height="68" rx="6" fill="white" stroke="#E1DFDD" stroke-width="1"/>
+        <text x="715" y="468" font-size="9" font-weight="700" fill="#605E5C">LEGEND</text>
+        <line x1="715" y1="480" x2="745" y2="480" stroke="#0078D4" stroke-width="2.5"/>
+        <text x="750" y="483" font-size="8.5" fill="#605E5C">MDE → MDCA Integration</text>
+        <line x1="715" y1="494" x2="745" y2="494" stroke="#0078D4" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <text x="750" y="497" font-size="8.5" fill="#605E5C">Signal / Data Flow</text>
+        <line x1="715" y1="508" x2="745" y2="508" stroke="#7719AA" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="750" y="511" font-size="8.5" fill="#605E5C">Policy / Governance Flow</text>
+      </svg>
+    </div>
+
+    <div class="callout callout-info" style="margin-top:1.5rem">
+      <span class="callout-icon">💡</span>
+      <div class="callout-body">
+        <strong>Key Integration Insight</strong>
+        The MDE → MDCA integration is agent-based: the MDE sensor already running on endpoints forwards cloud traffic metadata to MDCA. No proxy, no PAC file, no network tap required. This means Cloud Discovery is available for <em>all</em> MDE-enrolled devices immediately after enabling the integration toggle.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 4 — IMPLEMENTATION ────────────── -->
+<section id="implementation">
+  <div class="container">
+    <span class="section-label">Section 04</span>
+    <h2>Implementation Steps</h2>
+    <p class="lead">
+      The integration was completed in four sequential steps using the Microsoft Defender XDR portal
+      and the Microsoft Defender for Cloud Apps portal. Each step was validated before proceeding to the next.
+    </p>
+
+    <div class="callout callout-info">
+      <span class="callout-icon">📋</span>
+      <div class="callout-body">
+        <strong>Prerequisites Verified</strong>
+        Microsoft 365 E5 licence confirmed · Global Administrator / Security Administrator role active · Microsoft Defender for Endpoint onboarding complete · At least one Windows device enrolled in MDE
+      </div>
+    </div>
+
+    <div class="timeline">
+
+      <!-- STEP 1 -->
+      <div class="tl-item">
+        <div class="tl-marker">
+          <div class="tl-num">1</div>
+          <div class="tl-label">Enable</div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <div class="tl-header-left">
+              <h3>Enable Microsoft Defender for Cloud Apps Integration</h3>
+              <span class="tl-path">security.microsoft.com → Settings → Endpoints → Advanced Features</span>
+            </div>
+            <span class="tl-status status-done">Completed</span>
+          </div>
+          <div class="tl-body">
+            <p>
+              The integration is activated from within <strong>Microsoft Defender for Endpoint settings</strong>, not the MDCA portal.
+              Navigate to <code>Settings → Endpoints → Advanced Features</code> and toggle
+              <strong>Microsoft Defender for Cloud Apps</strong> to <strong>On</strong>, then save.
+            </p>
+            <p>
+              Once enabled, the MDE sensor on each enrolled endpoint begins forwarding cloud traffic discovery data
+              (application names, URLs, traffic volume, user associations) to the MDCA Cloud Discovery engine.
+              This process starts within minutes for actively-used devices.
+            </p>
+
+            <div class="callout callout-success">
+              <span class="callout-icon">✅</span>
+              <div class="callout-body">
+                <strong>Why this approach works</strong>
+                MDE's sensor operates at kernel level and sees all network traffic — not just browser traffic.
+                This means even thick-client applications and background sync tools are captured in Cloud Discovery,
+                giving a more complete picture than proxy-based approaches.
+              </div>
+            </div>
+
+            <div class="screenshot-card" onclick="openLightbox('images/step1-enable-mdca-integration.png', 'Step 1 — Microsoft Defender for Cloud Apps toggle enabled under MDE Advanced Features settings')">
+              <div class="sc-toolbar">
+                <div class="sc-dots">
+                  <div class="sc-dot sc-dot-r"></div>
+                  <div class="sc-dot sc-dot-y"></div>
+                  <div class="sc-dot sc-dot-g"></div>
+                </div>
+                <div class="sc-url">security.microsoft.com/securitysettings/endpoints/advancedfeatures</div>
+              </div>
+              <img src="images/step1-enable-mdca-integration.png"
+                   alt="Microsoft Defender for Cloud Apps integration toggle enabled in MDE Advanced Features"
+                   loading="lazy" />
+              <div class="sc-caption">
+                <strong>Figure 1:</strong> Microsoft Defender for Cloud Apps integration enabled in Microsoft Defender for Endpoint → Settings → Endpoints → Advanced Features. The toggle is set to <em>On</em>, activating bidirectional signal sharing between MDE and MDCA.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="tl-item">
+        <div class="tl-marker">
+          <div class="tl-num">2</div>
+          <div class="tl-label">Connect</div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <div class="tl-header-left">
+              <h3>Verify Microsoft 365 App Connector</h3>
+              <span class="tl-path">MDCA Portal → Settings → Connected Apps → App Connectors</span>
+            </div>
+            <span class="tl-status status-done">Completed</span>
+          </div>
+          <div class="tl-body">
+            <p>
+              The <strong>Microsoft 365 App Connector</strong> uses a native API integration (not OAuth delegation)
+              to give MDCA direct read access to Microsoft 365 activity data — including Exchange Online mail flow events,
+              SharePoint file access, Teams messages, and OneDrive operations.
+            </p>
+            <p>
+              Navigate to <strong>Connected Apps → App Connectors</strong> and confirm the Microsoft 365 connector
+              shows a <strong>Connected</strong> status with the last successful sync timestamp. If not connected,
+              click <strong>Connect</strong> and authenticate with a Global Administrator account.
+            </p>
+
+            <div class="callout callout-warning">
+              <span class="callout-icon">⏱️</span>
+              <div class="callout-body">
+                <strong>Initial Sync Delay</strong>
+                After connection, the initial historical data import for Microsoft 365 can take up to 24 hours.
+                Activity in the Governance Log may appear delayed during this first synchronisation window.
+              </div>
+            </div>
+
+            <div class="screenshot-card" onclick="openLightbox('images/step2-m365-app-connector.png', 'Step 2 — Microsoft 365 App Connector showing Connected status in MDCA')">
+              <div class="sc-toolbar">
+                <div class="sc-dots">
+                  <div class="sc-dot sc-dot-r"></div>
+                  <div class="sc-dot sc-dot-y"></div>
+                  <div class="sc-dot sc-dot-g"></div>
+                </div>
+                <div class="sc-url">security.microsoft.com/cloudapps/settings/connected-apps</div>
+              </div>
+              <img src="images/step2-m365-app-connector.png"
+                   alt="Microsoft 365 App Connector showing Connected status with sync timestamp"
+                   loading="lazy" />
+              <div class="sc-caption">
+                <strong>Figure 2:</strong> Microsoft 365 App Connector in the MDCA Connected Apps blade. The connector is active and synchronising Exchange Online, SharePoint, Teams, and OneDrive activity data into MDCA for governance and anomaly detection.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="tl-item">
+        <div class="tl-marker">
+          <div class="tl-num">3</div>
+          <div class="tl-label">Validate</div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <div class="tl-header-left">
+              <h3>Review Governance Log — Verify Synchronisation</h3>
+              <span class="tl-path">MDCA Portal → Policies → Policy Management → Governance Log</span>
+            </div>
+            <span class="tl-status status-done">Completed</span>
+          </div>
+          <div class="tl-body">
+            <p>
+              The <strong>Governance Log</strong> is the audit trail for all policy-driven actions performed by MDCA
+              on connected apps. After enabling the Microsoft 365 connector, the Governance Log populates with
+              synchronisation events, confirming that MDCA successfully ingested Microsoft 365 activity data.
+            </p>
+            <p>
+              Each entry in the Governance Log shows the policy that triggered the action, the target object
+              (user, file, app), the action taken (alert, quarantine, notify, block), the timestamp, and
+              the execution status. A healthy log with <strong>Success</strong> entries confirms end-to-end data flow.
+            </p>
+
+            <div class="callout callout-success">
+              <span class="callout-icon">📋</span>
+              <div class="callout-body">
+                <strong>Validation Criteria</strong>
+                Governance Log shows entries with Status = <em>Successful</em> for the Microsoft 365 connector.
+                The App column references Microsoft Exchange, SharePoint, or Teams. Timestamps reflect
+                near-real-time activity (within the expected sync interval).
+              </div>
+            </div>
+
+            <div class="screenshot-card" onclick="openLightbox('images/step3-app-governance-log.png', 'Step 3 — Governance Log showing successful synchronisation events from Microsoft 365 App Connector')">
+              <div class="sc-toolbar">
+                <div class="sc-dots">
+                  <div class="sc-dot sc-dot-r"></div>
+                  <div class="sc-dot sc-dot-y"></div>
+                  <div class="sc-dot sc-dot-g"></div>
+                </div>
+                <div class="sc-url">security.microsoft.com/cloudapps/governance-log</div>
+              </div>
+              <img src="images/step3-app-governance-log.png"
+                   alt="MDCA Governance Log showing successful synchronisation events"
+                   loading="lazy" />
+              <div class="sc-caption">
+                <strong>Figure 3:</strong> The MDCA Governance Log populated with synchronisation events confirming successful data ingestion from the Microsoft 365 App Connector. Successful entries validate the end-to-end integration and confirm MDCA can act on Microsoft 365 activity.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="tl-item">
+        <div class="tl-marker">
+          <div class="tl-num">4</div>
+          <div class="tl-label">Monitor</div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <div class="tl-header-left">
+              <h3>Configure &amp; Review OAuth Applications</h3>
+              <span class="tl-path">MDCA Portal → Investigate → OAuth Apps</span>
+            </div>
+            <span class="tl-status status-done">Completed</span>
+          </div>
+          <div class="tl-body">
+            <p>
+              The <strong>OAuth Apps</strong> blade provides visibility into every third-party application
+              that has been granted permissions to access your Microsoft 365 tenant data via OAuth 2.0 consent.
+              This includes apps consented by individual users (user-level consent) and admin-approved apps.
+            </p>
+            <p>
+              For each OAuth app, MDCA displays the <strong>permission level</strong> (Read, Write, Full Access),
+              the <strong>community use</strong> score (how widely used the app is globally),
+              the <strong>publisher verification</strong> status, and whether the app is
+              <strong>authorised</strong> or flagged as potentially risky. Apps with high permission
+              levels and low community use scores warrant immediate investigation.
+            </p>
+
+            <div class="callout callout-danger">
+              <span class="callout-icon">🚨</span>
+              <div class="callout-body">
+                <strong>OAuth Consent Attack Risk</strong>
+                Illicit consent grant attacks (also called OAuth phishing) trick users into granting a malicious
+                app access to their Microsoft 365 data. MDCA OAuth monitoring detects apps with suspicious
+                permission scopes and low verified publisher scores — key indicators of these attacks.
+              </div>
+            </div>
+
+            <div class="screenshot-card" onclick="openLightbox('images/step4-oauth-apps.png', 'Step 4 — OAuth Applications page in MDCA showing connected third-party apps with permission levels and risk indicators')">
+              <div class="sc-toolbar">
+                <div class="sc-dots">
+                  <div class="sc-dot sc-dot-r"></div>
+                  <div class="sc-dot sc-dot-y"></div>
+                  <div class="sc-dot sc-dot-g"></div>
+                </div>
+                <div class="sc-url">security.microsoft.com/cloudapps/oauth-apps</div>
+              </div>
+              <img src="images/step4-oauth-apps.png"
+                   alt="MDCA OAuth Apps page showing third-party applications with permissions and risk scores"
+                   loading="lazy" />
+              <div class="sc-caption">
+                <strong>Figure 4:</strong> The MDCA OAuth Apps monitoring dashboard displaying third-party applications that have been granted OAuth permissions to access Microsoft 365 tenant data. Permission levels, community use scores, and publisher verification status are visible for each app — enabling immediate identification of risky or unverified apps.
+              </div>
+            </div>
+
+            <div class="callout callout-info" style="margin-top:1rem">
+              <span class="callout-icon">💡</span>
+              <div class="callout-body">
+                <strong>Governance Action</strong>
+                Apps can be <strong>Banned</strong> directly from the OAuth Apps blade, which revokes all
+                user consent tokens and prevents future authorisation. This action is logged in the Governance Log
+                and can be triggered automatically via an OAuth App policy.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /timeline -->
+  </div>
+</section>
+
+<!-- ── SECTION 5 — FEATURES ENABLED ──────────── -->
+<section id="features">
+  <div class="container">
+    <span class="section-label">Section 05</span>
+    <h2>Features Enabled</h2>
+    <p class="lead">
+      The completed integration activates six core MDCA capability sets — each addressing a distinct
+      dimension of cloud application security.
+    </p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <span class="feature-icon">☁️</span>
+        <h4>Cloud Discovery</h4>
+        <p>Real-time visibility into all cloud applications accessed by MDE-enrolled endpoints. Risk scores from a catalogue of 31,000+ known apps.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">🔗</span>
+        <h4>Connected Apps (API)</h4>
+        <p>Deep API integration with Microsoft 365 apps — Exchange, SharePoint, Teams, OneDrive — for activity monitoring beyond network-level visibility.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">🔐</span>
+        <h4>OAuth App Monitoring</h4>
+        <p>Full inventory of third-party OAuth apps with M365 permissions. Permission level analysis, publisher verification, and consent grant tracking.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">⚙️</span>
+        <h4>App Governance</h4>
+        <p>Automated policy-based governance for OAuth and connected apps. Alerts on unusual app behaviour, privilege escalation, and data access anomalies.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">📋</span>
+        <h4>Governance Log</h4>
+        <p>Immutable audit trail for all MDCA-driven actions — policy enforcement, app connections, quarantine actions, and admin changes.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">🔒</span>
+        <h4>Activity Monitoring</h4>
+        <p>User and admin activity across connected M365 services. Detect impossible travel, anomalous download volumes, and privilege abuse.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">🛡️</span>
+        <h4>Conditional Access App Control</h4>
+        <p>Session-level proxy control for SaaS apps via Entra ID — block downloads, watermark content, prevent copy-paste in browser sessions.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">📊</span>
+        <h4>Shadow IT Dashboard</h4>
+        <p>Executive-level visibility report: top discovered apps, risk distribution, user count per app, traffic volume trends, and sanctioned vs. unsanctioned breakdown.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 6 — SECURITY BENEFITS ─────────── -->
+<section id="security">
+  <div class="container">
+    <span class="section-label">Section 06</span>
+    <h2>Security Benefits</h2>
+    <p class="lead">
+      The MDCA + MDE integration delivers measurable security improvements across six dimensions
+      of cloud application risk management.
+    </p>
+
+    <div class="benefits-grid">
+      <div class="benefit-item">
+        <div class="benefit-num">1</div>
+        <div class="benefit-text">
+          <h4>Detect Shadow IT at Scale</h4>
+          <p>Without MDCA, employees using personal Dropbox, WeTransfer, or AI tools go undetected. MDCA Cloud Discovery via MDE reveals these apps in real time, with risk scores and usage analytics.</p>
+        </div>
+      </div>
+
+      <div class="benefit-item">
+        <div class="benefit-num">2</div>
+        <div class="benefit-text">
+          <h4>Discover Risky Cloud Applications</h4>
+          <p>MDCA scores each discovered app against 90+ risk factors — data encryption at rest, data retention policy, SOC 2 compliance, GDPR readiness, and more — flagging apps that pose compliance or security risk.</p>
+        </div>
+      </div>
+
+      <div class="benefit-item">
+        <div class="benefit-num">3</div>
+        <div class="benefit-text">
+          <h4>Monitor and Control OAuth Permissions</h4>
+          <p>OAuth consent grant attacks are blocked by monitoring all third-party app permissions. Overly-permissive or unverified apps are detected and can be automatically banned without user disruption.</p>
+        </div>
+      </div>
+
+      <div class="benefit-item">
+        <div class="benefit-num">4</div>
+        <div class="benefit-text">
+          <h4>Improve Cloud Visibility</h4>
+          <p>Security teams move from reactive (breach investigation) to proactive (continuous monitoring). Every cloud app accessed from a managed device is visible, categorised, and risk-scored.</p>
+        </div>
+      </div>
+
+      <div class="benefit-item">
+        <div class="benefit-num">5</div>
+        <div class="benefit-text">
+          <h4>Protect Organisational Data</h4>
+          <p>Integration with Microsoft Purview DLP enables MDCA to enforce data loss prevention policies on file uploads to unsanctioned cloud apps — preventing sensitive data from leaving corporate control.</p>
+        </div>
+      </div>
+
+      <div class="benefit-item">
+        <div class="benefit-num">6</div>
+        <div class="benefit-text">
+          <h4>Reduce the Attack Surface</h4>
+          <p>Blocking or restricting high-risk shadow IT apps removes attack vectors before they are exploited. Each blocked app is one fewer potential data exfiltration path or supply chain risk.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 7+8 — CHALLENGES & LESSONS ────── -->
+<section id="challenges">
+  <div class="container">
+    <span class="section-label">Section 07 &amp; 08</span>
+    <h2>Challenges Faced &amp; Lessons Learned</h2>
+    <p class="lead">
+      Real-world implementations reveal nuances that documentation alone cannot prepare you for.
+      These challenges and lessons directly improve future deployments.
+    </p>
+
+    <div class="two-col">
+      <div>
+        <h3 style="margin-bottom:1rem; color:var(--ms-orange)">⚡ Challenges Encountered</h3>
+        <ul class="challenge-list">
+          <li>Initial Cloud Discovery data took 15–30 minutes to appear after enabling the MDE integration toggle — the connection is near-real-time but not instant.</li>
+          <li>The Microsoft 365 App Connector required a Global Administrator account for initial authorisation — a Conditional Access-blocked admin account caused the first connection attempt to fail.</li>
+          <li>Licensing verification was required before MDCA features appeared — the M365 E5 licence had to be confirmed assigned before App Governance capabilities were accessible.</li>
+          <li>OAuth app permissions page initially showed legacy apps from previous tenant configurations — required review to distinguish active vs. stale consent grants.</li>
+          <li>App Governance required explicit enablement as an add-on within the MDCA portal — it is not automatically active even with an E5 licence.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:1rem; color:var(--ms-blue)">💡 Lessons Learned</h3>
+        <ul class="lessons-list">
+          <li>Always verify the MDE onboarding status of endpoints before expecting Cloud Discovery data — unenrolled devices contribute no signal to MDCA.</li>
+          <li>The MDE-to-MDCA integration is <em>unidirectional</em> from a configuration standpoint but <em>bidirectional</em> for security: MDE receives threat intelligence back from MDCA for alert enrichment.</li>
+          <li>Start with Cloud Discovery in <em>read-only/report mode</em> before creating blocking policies — premature blocking of shadow IT apps before user communication causes support escalations.</li>
+          <li>OAuth App policies should begin with <em>Alert</em> actions before <em>Auto-disable</em> — false positives can break legitimate business applications.</li>
+          <li>The Governance Log is invaluable for troubleshooting connector sync issues — always check here before opening a support ticket.</li>
+          <li>Document the App Connector authorisation account — if that admin account is deleted or disabled, the connector silently stops syncing.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 9 — SKILLS ─────────────────────── -->
+<section id="skills">
+  <div class="container">
+    <span class="section-label">Section 09</span>
+    <h2>Skills Demonstrated</h2>
+    <p class="lead">
+      This project validates hands-on proficiency across the Microsoft Defender XDR platform
+      and cloud application security domain.
+    </p>
+
+    <div class="skills-wrap">
+      <span class="skill-badge sk-blue">☁️ Microsoft Defender for Cloud Apps</span>
+      <span class="skill-badge sk-blue">🛡️ Microsoft Defender for Endpoint</span>
+      <span class="skill-badge sk-teal">🔗 App Connectors &amp; API Integration</span>
+      <span class="skill-badge sk-teal">🔍 Cloud Discovery &amp; Shadow IT Analysis</span>
+      <span class="skill-badge sk-purple">🔐 OAuth App Security &amp; Governance</span>
+      <span class="skill-badge sk-purple">⚙️ App Governance Policy Configuration</span>
+      <span class="skill-badge sk-green">🏢 Microsoft 365 Security Administration</span>
+      <span class="skill-badge sk-green">🪪 Microsoft Entra ID Integration</span>
+      <span class="skill-badge sk-orange">⚔️ Microsoft Defender XDR</span>
+      <span class="skill-badge sk-orange">🔍 SaaS Security Posture Management</span>
+      <span class="skill-badge sk-dark">📋 Governance Log Analysis</span>
+      <span class="skill-badge sk-dark">📊 Cloud App Risk Assessment</span>
+      <span class="skill-badge sk-dark">🔒 Conditional Access App Control</span>
+      <span class="skill-badge sk-dark">🛠️ Security Portal Administration</span>
+    </div>
+
+    <div class="callout callout-info" style="margin-top:2rem">
+      <span class="callout-icon">📜</span>
+      <div class="callout-body">
+        <strong>Relevant Certifications</strong>
+        This implementation maps to the following Microsoft certifications:
+        MS-102 (Microsoft 365 Administrator) · SC-200 (Security Operations Analyst) · SC-300 (Identity and Access Administrator) · SC-400 (Information Protection Administrator)
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 10 — OUTCOME ───────────────────── -->
+<div class="outcome-section" id="outcome">
+  <div class="container">
+    <span class="section-label" style="color:rgba(255,255,255,.7); border-left-color:transparent">
+      <svg width="18" height="2"><rect width="18" height="2" rx="1" fill="rgba(255,255,255,.5)"/></svg>
+      Section 10
+    </span>
+    <h2>Project Outcome</h2>
+    <p class="lead">
+      The successful integration of Microsoft Defender for Cloud Apps with Microsoft Defender for Endpoint
+      transformed the organisation's cloud application security posture from <em>invisible</em> to
+      <em>fully governed</em> — without deploying additional network infrastructure.
+    </p>
+
+    <div class="outcome-stats">
+      <div class="stat-card">
+        <div class="stat-num">100%</div>
+        <div class="stat-label">MDE-enrolled devices now feeding Cloud Discovery</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">31K+</div>
+        <div class="stat-label">Cloud apps scored and catalogued</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4</div>
+        <div class="stat-label">Implementation steps to full governance</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label">Additional network appliances required</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">Real‑time</div>
+        <div class="stat-label">OAuth app consent monitoring active</div>
+      </div>
+    </div>
+
+    <ul class="outcome-list">
+      <li>Centralised cloud application visibility across all MDE-enrolled Windows, macOS, and Linux devices</li>
+      <li>Shadow IT discovered and risk-scored — security team can now sanction or block apps from a single portal</li>
+      <li>Microsoft 365 API connector active — Exchange, SharePoint, Teams, and OneDrive activity fully monitored</li>
+      <li>OAuth application inventory complete — all third-party app consent grants visible with permission level and publisher verification</li>
+      <li>Governance Log operational — immutable audit trail of all MDCA policy actions for compliance reporting</li>
+      <li>App Governance enabled — automated alerts for unusual OAuth app behaviour and data access anomalies</li>
+      <li>Integration with Microsoft Defender XDR — MDCA alerts surfaced in the unified XDR incident queue</li>
+      <li>Foundation established for Conditional Access App Control, File Policies, and DLP session controls</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ── SECTION — FUTURE ENHANCEMENTS ─────────── -->
+<section id="future">
+  <div class="container">
+    <span class="section-label">Future Roadmap</span>
+    <h2>Future Enhancements</h2>
+    <p class="lead">
+      The current integration provides visibility and governance. The next phase extends MDCA's
+      capabilities into active enforcement — session control, data protection, and automated remediation.
+    </p>
+
+    <div class="future-grid">
+      <div class="future-card">
+        <div class="fc-tag">Session Control</div>
+        <h4>Conditional Access App Control</h4>
+        <p>Deploy MDCA as a reverse proxy for sanctioned SaaS apps (Salesforce, ServiceNow, Box). Block file downloads, prevent copy-paste of sensitive data, and watermark downloaded content — all in real time without installing an agent on the device.</p>
+      </div>
+
+      <div class="future-card">
+        <div class="fc-tag">Data Protection</div>
+        <h4>Session &amp; Access Policies</h4>
+        <p>Create session policies to block uploads of files containing sensitive data (PII, financial records) to personal cloud storage apps. Pair with Microsoft Purview Sensitive Information Types for content-aware inspection.</p>
+      </div>
+
+      <div class="future-card">
+        <div class="fc-tag">DLP</div>
+        <h4>File Policies &amp; Data Governance</h4>
+        <p>Enable file policies to scan content stored in connected Microsoft 365 apps for sensitive data. Automatically quarantine files containing credit card numbers, SSNs, or confidential labels and notify the owner.</p>
+      </div>
+
+      <div class="future-card">
+        <div class="fc-tag">On-premises</div>
+        <h4>Cloud Discovery Log Collectors</h4>
+        <p>Deploy MDCA log collectors on-premises to ingest firewall and proxy logs (Palo Alto, Cisco, Zscaler, Blue Coat) — extending Shadow IT discovery to non-MDE devices such as servers, IoT, and guest network endpoints.</p>
+      </div>
+
+      <div class="future-card">
+        <div class="fc-tag">Automation</div>
+        <h4>Power Automate Integration</h4>
+        <p>Build automated governance workflows triggered by MDCA alerts — e.g., when a high-risk OAuth app is detected, automatically open an Intune remediation ticket, notify the user's manager, and request app review from the security team.</p>
+      </div>
+
+      <div class="future-card">
+        <div class="fc-tag">SIEM</div>
+        <h4>Microsoft Sentinel Integration</h4>
+        <p>Connect MDCA as a data source to Microsoft Sentinel via the native connector. Build custom analytics rules, hunting queries, and automated playbooks against MDCA shadow IT discovery and OAuth alert data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ──────────────────────────────────── -->
+<footer>
+  <div class="footer-name">Lokesh Karnam</div>
+  <div style="font-size:.85rem; margin-top:.2rem">
+    Microsoft 365 &amp; Azure Infrastructure Engineer · Celegence Systems
+  </div>
+  <ul class="footer-links">
+    <li><a href="../Project-1-Zero-Trust-Identity/README.md">← Project 1: Zero Trust Identity</a></li>
+    <li><a href="#">↑ Back to Top</a></li>
+    <li><a href="https://github.com" target="_blank" rel="noopener">GitHub Portfolio</a></li>
+    <li><a href="https://linkedin.com" target="_blank" rel="noopener">LinkedIn</a></li>
+    <li><a href="https://learn.microsoft.com" target="_blank" rel="noopener">Microsoft Learn</a></li>
+  </ul>
+  <div style="font-size:.75rem; margin-top:1.25rem; color:rgba(255,255,255,.3)">
+    Microsoft 365 Infrastructure Portfolio · Built with enterprise-grade evidence · 2026
+  </div>
+</footer>
+
+<!-- ── JAVASCRIPT ───────────────────────────────── -->
+<script>
+  // Lightbox
+  function openLightbox(src, caption) {
+    document.getElementById('lb-img').src = src;
+    document.getElementById('lb-cap').textContent = caption;
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.getElementById('lb-img').src = '';
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('section[id], div[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => link.classList.remove('active'));
+        const active = document.querySelector(`.nav-links a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  // Active nav style
+  const style = document.createElement('style');
+  style.textContent = '.nav-links a.active { color: var(--ms-blue); background: var(--ms-blue-light); }';
+  document.head.appendChild(style);
+</script>
+
+</body>
+</html>
