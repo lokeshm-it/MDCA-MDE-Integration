@@ -582,9 +582,8 @@ In this lab environment, Cloud Discovery surfaced applications that were entirel
 
 ## Author
 
-**Lokesh Karnam**  
-Microsoft 365 & Azure Infrastructure Engineer  
-Celegence Systems
+**Lokesh M**  
+Senior Infrastructure Engineer  
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=flat-square&logo=linkedin)](https://linkedin.com)
 [![Microsoft Learn](https://img.shields.io/badge/Microsoft%20Learn-Profile-0078D4?style=flat-square&logo=microsoft)](https://learn.microsoft.com)
