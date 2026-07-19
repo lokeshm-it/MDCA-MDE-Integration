@@ -594,6 +594,6 @@ Senior Infrastructure Engineer
 
 *Part of the Microsoft 365 Infrastructure Portfolio — a series of enterprise-grade implementation projects demonstrating Zero Trust security architecture across Identity, Endpoint, Email, and Cloud Applications.*
 
-**[Project 1 — Identity](../Project-1-Zero-Trust-Identity/) · Project 2 — Endpoint · Project 3 — Email Security · Project 4 — Vulnerability Management · Project 5 — SIEM · Project 6 — Identity Protection · [Project 7 — Cloud Apps](.)**
+**[Project 1 — Identity](https://github.com/lokeshm-it/m365-zero-trust-identity) · Project 2 — Endpoint · Project 3 — Email Security · Project 4 — Vulnerability Management · Project 5 — SIEM · Project 6 — Identity Protection · [Project 7 — Cloud Apps](.)**
 
 </div>
